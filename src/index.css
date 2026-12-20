@@ -1,0 +1,312 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Space Grotesk", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-vermilion: #ff4f17;
+  --color-solar: #ffb800;
+  --color-mint: #00e5a3;
+}
+
+:root {
+  --cm-bg: #f6f3ec;
+  --cm-surface: rgba(255, 255, 255, 0.82);
+  --cm-surface-solid: #ffffff;
+  --cm-surface-elevated: rgba(255, 255, 255, 0.94);
+  --cm-surface-hover: rgba(255, 79, 23, 0.06);
+  --cm-border: rgba(20, 18, 15, 0.12);
+  --cm-border-strong: rgba(230, 62, 10, 0.42);
+  --cm-text: #12110f;
+  --cm-muted: #52504a;
+  --cm-subtle: #66635c;
+  --cm-primary: #d93800;
+  --cm-mint: #047857;
+  --cm-solar: #b45309;
+  --cm-nav-bg: rgba(255, 252, 245, 0.8);
+  --cm-shadow: 0 14px 40px -14px rgba(32, 20, 8, 0.14);
+  --cm-glow: 0 18px 46px -16px rgba(255, 79, 23, 0.34);
+  --cm-grain-opacity: 0.028;
+  --cm-blob-opacity: 0.22;
+  color-scheme: light;
+}
+
+.dark {
+  --cm-bg: #08090b;
+  --cm-surface: rgba(18, 20, 26, 0.64);
+  --cm-surface-solid: #111319;
+  --cm-surface-elevated: rgba(21, 24, 32, 0.9);
+  --cm-surface-hover: rgba(255, 255, 255, 0.08);
+  --cm-border: rgba(255, 255, 255, 0.11);
+  --cm-border-strong: rgba(255, 79, 23, 0.55);
+  --cm-text: #faf9f6;
+  --cm-muted: #a9aeb9;
+  --cm-subtle: #8c92a0;
+  --cm-primary: #ff4f17;
+  --cm-mint: #00e5a3;
+  --cm-solar: #ffb800;
+  --cm-nav-bg: rgba(12, 14, 19, 0.72);
+  --cm-shadow: 0 22px 58px -20px rgba(0, 0, 0, 0.78);
+  --cm-glow: 0 22px 54px -18px rgba(255, 79, 23, 0.45);
+  --cm-grain-opacity: 0.038;
+  --cm-blob-opacity: 0.34;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: var(--cm-bg);
+    color: var(--cm-text);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--cm-bg);
+    color: var(--cm-text);
+    overflow-x: clip;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  ::selection {
+    background: rgba(255, 79, 23, 0.42);
+    color: #ffffff;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Custom thin scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 79, 23, 0.45) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(255, 79, 23, 0.42);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 79, 23, 0.72);
+}
+
+/* Glassmorphism surfaces */
+.glass-card {
+  background: var(--cm-surface);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--cm-border);
+  box-shadow: var(--cm-shadow);
+}
+
+.glass-card-strong {
+  background: var(--cm-surface-elevated);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid var(--cm-border);
+  box-shadow: var(--cm-shadow);
+}
+
+@media (max-width: 767px) {
+  .glass-card {
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+/* Gradient headline text: Vermilion -> Solar Gold -> Hyper Mint */
+.text-aurora {
+  background-image: linear-gradient(110deg, #ff4f17 0%, #ffb800 42%, #00e5a3 82%, #ff4f17 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: cm-gradient-shift 9s linear infinite;
+}
+
+/* Primary fiery vermilion button with crisp contrast and warm glow */
+.btn-aurora {
+  background-image: linear-gradient(120deg, #d93800 0%, #ff4f17 55%, #ff7a00 115%);
+  color: #ffffff;
+  box-shadow: 0 10px 28px -10px rgba(255, 79, 23, 0.72);
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms ease,
+    filter 180ms ease;
+}
+.btn-aurora:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 14px 36px -10px rgba(255, 79, 23, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+.btn-aurora:active {
+  transform: scale(0.97);
+}
+
+/* Animated aurora background blobs (CSS transforms only) */
+@keyframes cm-drift-1 {
+  0%, 100% { transform: translate3d(-8%, -6%, 0) scale(1); }
+  50% { transform: translate3d(10%, 8%, 0) scale(1.14); }
+}
+@keyframes cm-drift-2 {
+  0%, 100% { transform: translate3d(6%, 4%, 0) scale(1.05); }
+  50% { transform: translate3d(-12%, -5%, 0) scale(0.92); }
+}
+@keyframes cm-drift-3 {
+  0%, 100% { transform: translate3d(0%, 10%, 0) scale(0.96); }
+  50% { transform: translate3d(8%, -10%, 0) scale(1.12); }
+}
+@keyframes cm-gradient-shift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 220% 50%; }
+}
+
+.aurora-blob-1 {
+  opacity: var(--cm-blob-opacity);
+  animation: cm-drift-1 22s ease-in-out infinite;
+  will-change: transform;
+}
+.aurora-blob-2 {
+  opacity: var(--cm-blob-opacity);
+  animation: cm-drift-2 27s ease-in-out infinite;
+  will-change: transform;
+}
+.aurora-blob-3 {
+  opacity: calc(var(--cm-blob-opacity) * 0.8);
+  animation: cm-drift-3 31s ease-in-out infinite;
+  will-change: transform;
+}
+
+.noise-overlay {
+  opacity: var(--cm-grain-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+/* Marquee scrolling */
+@keyframes cm-marquee-left {
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+@keyframes cm-marquee-right {
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: cm-marquee-left 48s linear infinite;
+  will-change: transform;
+}
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: cm-marquee-right 54s linear infinite;
+  will-change: transform;
+}
+.marquee-wrapper:hover .marquee-track-left,
+.marquee-wrapper:hover .marquee-track-right {
+  animation-play-state: paused;
+}
+
+/* Skeleton shimmer */
+@keyframes cm-shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: rgba(255, 79, 23, 0.09);
+}
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 184, 0, 0.14) 50%, transparent 100%);
+  animation: cm-shimmer 1.5s infinite;
+}
+
+/* Pipeline traveling dot */
+@keyframes cm-pulse-travel {
+  0% { transform: translateX(0%); opacity: 0; }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { transform: translateX(100%); opacity: 0; }
+}
+.pipeline-glow-runner {
+  animation: cm-pulse-travel 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Gradient range sliders: Vermilion -> Solar Gold */
+input[type="range"].cm-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    #ff4f17 0%,
+    #ffb800 var(--pct, 50%),
+    var(--cm-border) var(--pct, 50%),
+    var(--cm-border) 100%
+  );
+  cursor: pointer;
+}
+input[type="range"].cm-slider:focus-visible {
+  outline: 2px solid #00e5a3;
+  outline-offset: 6px;
+}
+input[type="range"].cm-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #ff4f17;
+  box-shadow: 0 0 0 4px rgba(255, 79, 23, 0.22), 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease;
+}
+input[type="range"].cm-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.14);
+  border-color: #00e5a3;
+}
+input[type="range"].cm-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 3px solid #ff4f17;
+  box-shadow: 0 0 0 4px rgba(255, 79, 23, 0.22), 0 4px 12px rgba(0, 0, 0, 0.35);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease;
+}
+
+/* Disable heavy animations on reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .aurora-blob-1,
+  .aurora-blob-2,
+  .aurora-blob-3,
+  .text-aurora,
+  .marquee-track-left,
+  .marquee-track-right,
+  .pipeline-glow-runner,
+  .shimmer::after {
+    animation: none !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
