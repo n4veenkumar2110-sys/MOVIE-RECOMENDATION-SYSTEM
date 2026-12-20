@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { recommend, type Recommendation, type RecommenderModel } from '../lib/recommender.js';
+import { hybridRecommend, type CollabData } from '../lib/recommenderV2.js';
 import { MOOD_PRESETS, type MoodPreset } from '../lib/moods';
 import { decodeShareHash, encodeShareHash } from '../lib/shareState';
 import { MovieCard, type ExplanationData } from '../components/MovieCard';
@@ -33,14 +34,34 @@ const ComparePanel = lazy(() =>
 );
 
 type Mode = 'single' | 'profile';
+type EngineMode = 'smart' | 'discovery' | 'content';
 type ProfileTarget = 'liked' | 'disliked';
 type SortOption = 'match' | 'rating' | 'popular' | 'newest';
 type LayoutMode = 'grid' | 'list';
+
+const ENGINE_OPTIONS: Array<{ id: EngineMode; label: string; description: string }> = [
+  {
+    id: 'smart',
+    label: 'Smart',
+    description: 'Best accuracy: blends content, MovieLens ratings, SVD, and popularity.',
+  },
+  {
+    id: 'discovery',
+    label: 'Discovery',
+    description: 'More variety: trades a little hit rate for broader catalog exploration.',
+  },
+  {
+    id: 'content',
+    label: 'Content only',
+    description: 'Classic TF-IDF plot, genre, and keyword similarity with alpha tuning.',
+  },
+];
 
 const STARTER_TITLES = ['The Dark Knight', 'Inception', 'Spirited Away', 'Pulp Fiction', 'Interstellar'];
 
 interface DiscoverPageProps {
   model: RecommenderModel;
+  collab?: CollabData | null;
   indexedMovies: IndexedMovie[];
   allGenres: string[];
   initialSeedIndex: number | null;
@@ -54,6 +75,7 @@ interface DiscoverPageProps {
 
 export function DiscoverPage({
   model,
+  collab = null,
   indexedMovies,
   allGenres,
   initialSeedIndex,
@@ -65,11 +87,14 @@ export function DiscoverPage({
   onShowToast,
 }: DiscoverPageProps) {
   const [mode, setMode] = useState<Mode>('single');
+  const [engine, setEngine] = useState<EngineMode>('smart');
   const [seedIndex, setSeedIndex] = useState<number | null>(null);
   const [likedIndices, setLikedIndices] = useState<number[]>([]);
   const [dislikedIndices, setDislikedIndices] = useState<number[]>([]);
   const [profileTarget, setProfileTarget] = useState<ProfileTarget>('liked');
   const [swipeOpen, setSwipeOpen] = useState(false);
+
+  const effectiveEngine: EngineMode = collab ? engine : 'content';
 
   const [count, setCount] = useState(8);
   const [alpha, setAlpha] = useState(0.8);
@@ -118,6 +143,7 @@ export function DiscoverPage({
     setGenre(allGenres.includes(decoded.genre) ? decoded.genre : '');
     setMinVotes(decoded.minVotes);
     if (decoded.moodId) setActiveMoodId(decoded.moodId);
+    if (decoded.engine) setEngine(decoded.engine);
   }, [allGenres, model.movies]);
 
   // Handle seed passed from Watchlist / CommandPalette
@@ -185,6 +211,20 @@ export function DiscoverPage({
 
   const rawRecommendations = useMemo(() => {
     if (activeLiked.length === 0) return [];
+    if (effectiveEngine !== 'content' && collab) {
+      const results = hybridRecommend(model, collab, activeLiked, {
+        disliked: activeDisliked,
+        k: count,
+        mode: effectiveEngine === 'discovery' ? 'discovery' : 'accuracy',
+        genre: genre || null,
+        minVotes,
+      });
+      const topScore = results[0]?.score ?? 0;
+      return results.map((r) => ({
+        ...r,
+        similarity: topScore > 0 ? Math.max(0, Math.min(1, r.score / topScore)) : 0,
+      }));
+    }
     return recommend(model, activeLiked, {
       disliked: activeDisliked,
       k: count,
@@ -192,7 +232,7 @@ export function DiscoverPage({
       genre: genre || null,
       minVotes,
     });
-  }, [model, activeLiked, activeDisliked, count, alpha, genre, minVotes]);
+  }, [model, collab, effectiveEngine, activeLiked, activeDisliked, count, alpha, genre, minVotes]);
 
   const recommendations = useMemo(() => {
     if (sortBy === 'match') return rawRecommendations;
@@ -309,6 +349,7 @@ export function DiscoverPage({
       genre,
       minVotes,
       moodId: activeMoodId ?? undefined,
+      engine: effectiveEngine,
     });
     const url = `${window.location.origin}${window.location.pathname}${hash}`;
     try {
@@ -322,7 +363,7 @@ export function DiscoverPage({
     } catch {
       onShowToast({ text: 'Share URL updated in address bar', tone: 'info' });
     }
-  }, [activeDisliked, activeLiked, activeMoodId, alpha, count, genre, minVotes, mode, model.movies, onShowToast]);
+  }, [activeDisliked, activeLiked, activeMoodId, alpha, count, effectiveEngine, genre, minVotes, mode, model.movies, onShowToast]);
 
   const handleToggleCompare = useCallback((movie: Recommendation) => {
     setCompareList((prev) => {
@@ -458,7 +499,7 @@ export function DiscoverPage({
                   setNotFoundQuery(null);
                   if (m === 'single') setSwipeOpen(false);
                 }}
-                className={`relative rounded-full px-5 py-2 text-sm font-semibold transition-colors whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E5A3] ${
+                className={`relative rounded-full px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap sm:px-5 sm:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E5A3] ${
                   active ? 'text-white' : 'text-[var(--cm-muted)] hover:text-[var(--cm-text)]'
                 }`}
               >
@@ -762,7 +803,63 @@ export function DiscoverPage({
         aria-label="Recommendation filters and tuning"
         className="glass-card mt-6 rounded-3xl p-5 sm:p-6"
       >
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Recommendation engine radiogroup */}
+        <div
+          role="radiogroup"
+          aria-label="Recommendation engine"
+          className="mb-6 border-b border-[var(--cm-border)] pb-5"
+        >
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-[var(--cm-text)]">Recommendation engine</span>
+            {!collab && (
+              <span className="text-[11px] text-[var(--cm-muted)]">
+                Collaborative data unavailable — using Content only
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+            {ENGINE_OPTIONS.map((opt) => {
+              const disabled = !collab && opt.id !== 'content';
+              const checked = effectiveEngine === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={checked}
+                  disabled={disabled}
+                  onClick={() => setEngine(opt.id)}
+                  className={`rounded-2xl border p-3.5 text-left transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00E5A3] disabled:cursor-not-allowed disabled:opacity-45 ${
+                    checked
+                      ? 'border-[#FF4F17]/60 bg-gradient-to-br from-[#FF4F17]/16 via-[#00E5A3]/8 to-transparent shadow-[0_6px_18px_-10px_rgba(255,79,23,0.45)]'
+                      : 'border-[var(--cm-border)] bg-[var(--cm-surface-hover)] hover:border-[#FF4F17]/40'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold text-[var(--cm-text)]">{opt.label}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`h-3.5 w-3.5 rounded-full border-2 ${
+                        checked
+                          ? 'border-[#FF4F17] bg-[#FF4F17] shadow-[inset_0_0_0_2px_var(--cm-surface-solid)]'
+                          : 'border-[var(--cm-muted)]/60'
+                      }`}
+                    />
+                  </div>
+                  <p className="mt-1 text-[11px] leading-snug text-[var(--cm-muted)]">
+                    {opt.description}
+                  </p>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div
+          className={`grid grid-cols-1 gap-6 sm:grid-cols-2 ${
+            effectiveEngine === 'content' ? 'lg:grid-cols-4' : 'lg:grid-cols-3'
+          }`}
+        >
           <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor="control-count" className="font-semibold text-[var(--cm-text)]">
@@ -792,34 +889,36 @@ export function DiscoverPage({
             </div>
           </div>
 
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between text-xs">
-              <label htmlFor="control-alpha" className="font-semibold text-[var(--cm-text)]">
-                Content vs quality (alpha)
-              </label>
-              <span className="rounded-full bg-[#00E5A3]/15 px-2 py-0.5 font-mono font-semibold text-[#047857] dark:text-[#6EE7B7] tabular-nums">
-                {alpha.toFixed(2)}
-              </span>
+          {effectiveEngine === 'content' && (
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between text-xs">
+                <label htmlFor="control-alpha" className="font-semibold text-[var(--cm-text)]">
+                  Content vs quality (alpha)
+                </label>
+                <span className="rounded-full bg-[#00E5A3]/15 px-2 py-0.5 font-mono font-semibold text-[#047857] dark:text-[#6EE7B7] tabular-nums">
+                  {alpha.toFixed(2)}
+                </span>
+              </div>
+              <input
+                id="control-alpha"
+                type="range"
+                min={0.5}
+                max={1}
+                step={0.05}
+                value={alpha}
+                aria-valuemin={0.5}
+                aria-valuemax={1}
+                aria-valuenow={alpha}
+                style={{ ['--pct' as string]: `${alphaPct}%` }}
+                onChange={(e) => setAlpha(Number(e.target.value))}
+                className="cm-slider"
+              />
+              <div className="flex justify-between text-[10px] text-[var(--cm-muted)]">
+                <span>Quality ({Math.round((1 - alpha) * 100)}%)</span>
+                <span>Content ({Math.round(alpha * 100)}%)</span>
+              </div>
             </div>
-            <input
-              id="control-alpha"
-              type="range"
-              min={0.5}
-              max={1}
-              step={0.05}
-              value={alpha}
-              aria-valuemin={0.5}
-              aria-valuemax={1}
-              aria-valuenow={alpha}
-              style={{ ['--pct' as string]: `${alphaPct}%` }}
-              onChange={(e) => setAlpha(Number(e.target.value))}
-              className="cm-slider"
-            />
-            <div className="flex justify-between text-[10px] text-[var(--cm-muted)]">
-              <span>Quality ({Math.round((1 - alpha) * 100)}%)</span>
-              <span>Content ({Math.round(alpha * 100)}%)</span>
-            </div>
-          </div>
+          )}
 
           <div className="space-y-2.5">
             <label htmlFor="control-genre" className="block text-xs font-semibold text-[var(--cm-text)]">
@@ -1001,7 +1100,7 @@ export function DiscoverPage({
 
                 <div className="flex flex-wrap items-center gap-2">
                   {/* Sort chips */}
-                  <div className="flex flex-wrap items-center gap-1 rounded-full border border-[var(--cm-border)] bg-[var(--cm-surface)] p-1">
+                  <div className="flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--cm-border)] bg-[var(--cm-surface)] p-1 sm:rounded-full">
                     {(
                       [
                         { id: 'match', label: 'Best match' },
@@ -1142,6 +1241,7 @@ export function DiscoverPage({
       <MovieDetailDrawer
         movie={detailMovie}
         model={model}
+        collab={collab}
         saved={detailMovie ? isSaved(detailMovie.id) : false}
         onClose={() => setDetailMovie(null)}
         onToggleWatchlist={onToggleWatchlist}

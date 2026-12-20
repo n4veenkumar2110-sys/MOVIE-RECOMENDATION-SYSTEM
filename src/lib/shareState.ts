@@ -1,3 +1,5 @@
+export type SharedEngineMode = 'smart' | 'discovery' | 'content';
+
 export interface SharedDiscoverState {
   mode: 'single' | 'profile';
   likedIds: number[];
@@ -7,12 +9,15 @@ export interface SharedDiscoverState {
   genre: string;
   minVotes: number;
   moodId?: string;
+  engine?: SharedEngineMode;
 }
 
 const HASH_PREFIX = 'cm=';
 
 export function encodeShareHash(state: SharedDiscoverState): string {
   try {
+    const engineCode =
+      state.engine === 'discovery' ? 'd' : state.engine === 'content' ? 'c' : 's';
     const payload = JSON.stringify({
       m: state.mode === 'profile' ? 'p' : 's',
       l: state.likedIds.slice(0, 20),
@@ -22,6 +27,7 @@ export function encodeShareHash(state: SharedDiscoverState): string {
       g: state.genre,
       v: state.minVotes,
       md: state.moodId || '',
+      e: engineCode,
     });
     const encoded = btoa(unescape(encodeURIComponent(payload)));
     return `#${HASH_PREFIX}${encoded}`;
@@ -46,6 +52,8 @@ export function decodeShareHash(hash: string): SharedDiscoverState | null {
       typeof parsed.a === 'number' ? Math.min(1, Math.max(0.5, Number(parsed.a.toFixed(2)))) : 0.8;
     const minVotes =
       typeof parsed.v === 'number' ? Math.min(2000, Math.max(0, Math.round(parsed.v))) : 100;
+    const engine: SharedEngineMode =
+      parsed.e === 'd' ? 'discovery' : parsed.e === 'c' ? 'content' : 'smart';
     return {
       mode: parsed.m === 'p' ? 'profile' : 'single',
       likedIds: toNumArr(parsed.l),
@@ -55,6 +63,7 @@ export function decodeShareHash(hash: string): SharedDiscoverState | null {
       genre: typeof parsed.g === 'string' ? parsed.g : '',
       minVotes,
       moodId: typeof parsed.md === 'string' && parsed.md ? parsed.md : undefined,
+      engine,
     };
   } catch {
     return null;

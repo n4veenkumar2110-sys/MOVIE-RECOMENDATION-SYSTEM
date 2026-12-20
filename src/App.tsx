@@ -264,6 +264,7 @@ export default function App() {
                 ) : (
                   <DiscoverPage
                     model={model}
+                    collab={collab}
                     indexedMovies={indexedMovies}
                     allGenres={allGenres}
                     initialSeedIndex={pendingSeedIndex}

@@ -212,17 +212,17 @@ export function MovieCard({
 
       {/* Poster-style vertical mesh gradient artwork */}
       <div
-        className="relative flex aspect-[4/5] flex-col justify-between overflow-hidden p-4"
+        className="relative flex aspect-[4/5] flex-col justify-between overflow-hidden p-3 sm:p-4"
         style={{ background: poster.gradient }}
       >
         {/* Top row: genre icon + floating quick-action bar */}
-        <div className="relative z-10 flex items-start justify-between gap-2">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-black/30 text-white/90 backdrop-blur-md">
-            <GenreIcon genre={movie.g[0]} className="h-4 w-4" />
+        <div className="relative z-10 flex items-start justify-between gap-1.5 sm:gap-2">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-black/30 text-white/90 backdrop-blur-md sm:h-8 sm:w-8">
+            <GenreIcon genre={movie.g[0]} className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </span>
 
           <div
-            className="flex items-center gap-1.5"
+            className="flex shrink-0 items-center gap-1 sm:gap-1.5"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Compare toggle */}
@@ -232,7 +232,7 @@ export function MovieCard({
               aria-pressed={compared}
               aria-label={compared ? `Remove ${movie.t} from compare` : `Compare ${movie.t}`}
               title="Compare"
-              className={`inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md transition-all focus-visible:outline-2 focus-visible:outline-[#00E5A3] ${
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-all sm:h-9 sm:w-9 focus-visible:outline-2 focus-visible:outline-[#00E5A3] ${
                 compared
                   ? 'border-[#00E5A3] bg-[#00E5A3]/30 text-white opacity-100'
                   : 'border-white/20 bg-black/35 text-white/85 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 hover:bg-black/60'
@@ -248,7 +248,7 @@ export function MovieCard({
                 onClick={handleHeartClick}
                 aria-pressed={saved}
                 aria-label={saved ? `Remove ${movie.t} from watchlist` : `Save ${movie.t} to watchlist`}
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 focus-visible:outline-2 focus-visible:outline-[#00E5A3] ${
+                className={`inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-md transition-all active:scale-90 sm:h-10 sm:w-10 focus-visible:outline-2 focus-visible:outline-[#00E5A3] ${
                   saved
                     ? 'border-[#FFB800]/80 bg-[#FFB800]/30 text-[#FFB800]'
                     : 'border-white/20 bg-black/35 text-white hover:border-[#FFB800]/70 hover:bg-black/60'

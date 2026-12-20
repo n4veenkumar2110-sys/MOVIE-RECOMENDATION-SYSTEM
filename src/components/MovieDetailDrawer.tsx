@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Heart, Star, Wand2, X } from 'lucide-react';
 import { recommend, type Recommendation, type RecommenderModel } from '../lib/recommender.js';
+import { hybridRecommend, type CollabData } from '../lib/recommenderV2.js';
 import { getPosterStyle, getTitleInitial } from '../lib/genres';
 import { GenreIcon } from './GenreIcon';
 import { MatchRing } from './MatchRing';
@@ -9,6 +10,7 @@ import { MatchRing } from './MatchRing';
 interface MovieDetailDrawerProps {
   movie: Recommendation | null;
   model: RecommenderModel;
+  collab?: CollabData | null;
   saved: boolean;
   onClose: () => void;
   onToggleWatchlist: (movie: Recommendation) => void;
@@ -19,6 +21,7 @@ interface MovieDetailDrawerProps {
 export function MovieDetailDrawer({
   movie,
   model,
+  collab = null,
   saved,
   onClose,
   onToggleWatchlist,
@@ -36,8 +39,20 @@ export function MovieDetailDrawer({
 
   const moreLikeThis = useMemo(() => {
     if (!movie) return [];
+    if (collab) {
+      const results = hybridRecommend(model, collab, [movie.index], {
+        k: 4,
+        mode: 'accuracy',
+        minVotes: 50,
+      });
+      const topScore = results[0]?.score ?? 0;
+      return results.map((r) => ({
+        ...r,
+        similarity: topScore > 0 ? Math.max(0, Math.min(1, r.score / topScore)) : 0,
+      }));
+    }
     return recommend(model, [movie.index], { k: 4, alpha: 0.8, minVotes: 50 });
-  }, [model, movie]);
+  }, [model, collab, movie]);
 
   const poster = movie ? getPosterStyle(movie.t, movie.id, movie.g[0]) : null;
   const quality = movie ? model.quality[movie.index] ?? 0 : 0;
